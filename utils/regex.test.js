@@ -26,6 +26,9 @@ import {
 	rgxClosingFrQuote,
 	rgxOpenFrQuote,
 	rgxEpicenePunctuation,
+	rgxInversionApostrophe,
+	rgxInversionMissingHyphen,
+	rgxInversionExtraT,
 	rules,
 } from './rules';
 
@@ -335,12 +338,24 @@ describe('rgxPeriod', () => {
 	it('ignore un point suivi d\'une extension de police (.ttf, .otf, .woff, .woff2)', () => {
 		expect(matches(rgxPeriod, 'Formats pris en charge : .ttf, .otf, .woff et .woff2.')).toEqual([]);
 	});
+	it('ignore un point suivi de l\'extension d\'une vidéo WebM (.webm)', () => {
+		expect(matches(rgxPeriod, 'Téléverser le fichier .webm')).toEqual([]);
+	});
+	it('ignore un point suivi de l\'extension d\'une feuille de style XSL (.xsl)', () => {
+		expect(matches(rgxPeriod, 'Excluez les fichiers .xml et .xsl du cache.')).toEqual([]);
+	});
 	it('détecte un point suivi d’une espace finale', () => {
 		expect(matches(rgxPeriod, 'Fin de phrase. ')).toEqual(['. ']);
 	});
 	it('détecte un point suivi d’une espace insécable finale', () => {
 		expect(matches(rgxPeriod, 'Fin de phrase.' + '\u00a0')).toEqual(['.' + '\u00a0']);
 	});
+	it.each(['heic', 'json', 'tsv', 'webp', 'wpress'])(
+		'ignore un point suivi de l\'extension de fichier .%s',
+		(extension) => {
+			expect(matches(rgxPeriod, `Permet de téléverser des fichiers .${extension} dans la médiathèque.`)).toEqual([]);
+		},
+	);
 });
 
 describe('rgxComma', () => {
@@ -683,6 +698,90 @@ describe('rgxEpicenePunctuation', () => {
 	});
 	it('ignore "e-mail" (le e précède le tiret, pas l’inverse)', () => {
 		expect(matches(rgxEpicenePunctuation, 'Envoyer un e-mail de confirmation.')).toEqual([]);
+	});
+
+	// Issue #102 : chaînes réelles de translate.wordpress.org où « -elle » est une inversion
+	// verbale (verbe en t, d ou c, ou -t- euphonique), pas de l'écriture inclusive.
+	it.each([
+		['est-elle', 'La bibliothèque Imagick est-elle disponible ?'],
+		['peut-elle', 'La barre des filtres peut-elle être réduite ?'],
+		['doit-elle', 'L’image mise en avant doit-elle être liée au produit ?'],
+		['met-elle', 'L’extension met-elle en file d’attente JavaScript ?'],
+		['n’est-elle', 'Pourquoi l’extension n’est-elle plus nécessaire ?'],
+		['vend-elle', 'Quel type de biens ou de services votre entreprise vend-elle ?'],
+		['prend-elle', 'Breeze prend-elle en charge WooCommerce ?'],
+		['vainc-elle', 'Cette option vainc-elle les autres ?'],
+		['a-t-elle', 'L’intégration a-t-elle été terminée ou ignorée ?'],
+		['va-t-elle', 'Quelle correction va-t-elle être apportée ?'],
+		['sera-t-elle', 'Comment la connexion au serveur de messagerie sera-t-elle établie ?'],
+		['fonctionne-t-elle', 'Breeze fonctionne-t-elle avec CloudFlare ?'],
+		['nécessite-t-elle', 'Custom Post Type UI Extended nécessite-t-elle une installation multisite ?'],
+	])('ne signale pas l’inversion verbale « %s »', (_, text) => {
+		expect(matches(rgxEpicenePunctuation, text)).toEqual([]);
+	});
+	it('ne signale pas l’inversion verbale au pluriel (« sont-elles »)', () => {
+		expect(matches(rgxEpicenePunctuation, 'Mes données sont-elles en sécurité ?')).toEqual([]);
+	});
+	it('détecte toujours « -elle » en écriture inclusive après une autre lettre', () => {
+		expect(matches(rgxEpicenePunctuation, 'Bienvenue au nouveau-elle membre.')).toEqual(['-elle']);
+	});
+	it('détecte toujours « .elle » et « *elle » après t, d ou c (une inversion n’utilise que le tiret)', () => {
+		expect(matches(rgxEpicenePunctuation, 'Cette fonction est.elle activée ?')).toEqual(['.elle']);
+		expect(matches(rgxEpicenePunctuation, 'Cette fonction est*elle activée ?')).toEqual(['*elle']);
+	});
+});
+
+// Chaînes réelles relevées sur translate.wordpress.org (traductions validées, sous-projets stable et stable-readme).
+const correctInversions = 'Y a-t-il une démo ? Fonctionne-t-elle hors ligne ? Que peut-on faire ? Est-il compatible ? Prend-elle en charge le multisite ?';
+
+describe('rgxInversionApostrophe', () => {
+	it('détecte une apostrophe courbe à la place du tiret (Imagify)', () => {
+		expect(matches(rgxInversionApostrophe, 'Que se passe-t’il lorsque l’extension est désactivée ?')).toEqual(['-t’il']);
+	});
+	it('détecte une apostrophe droite à la place du tiret (NextGEN Gallery)', () => {
+		expect(matches(rgxInversionApostrophe, 'Existe-t\'il une pagination pour les galeries ?')).toEqual(['-t\'il']);
+	});
+	it('détecte une apostrophe sans tiret avant le t (GiveWP)', () => {
+		expect(matches(rgxInversionApostrophe, 'Existe t’il une démo ?')).toEqual([' t’il']);
+	});
+	it('détecte une apostrophe avec elle (Two-Factor)', () => {
+		expect(matches(rgxInversionApostrophe, 'Quelles versions de PHP l’extension prend-t’elle en charge ?')).toEqual(['-t’elle']);
+	});
+	it('ne signale pas « t’ont » (pronom élidé suivi du verbe avoir)', () => {
+		expect(matches(rgxInversionApostrophe, 'Ils t’ont envoyé un message.')).toEqual([]);
+	});
+	it('ne signale pas les inversions correctes', () => {
+		expect(matches(rgxInversionApostrophe, correctInversions)).toEqual([]);
+	});
+});
+
+describe('rgxInversionMissingHyphen', () => {
+	it('détecte le tiret manquant avant le t euphonique (Ultimate Member)', () => {
+		expect(matches(rgxInversionMissingHyphen, 'L’extension fonctionne t-elle avec tous les thèmes WordPress ?')).toEqual([' t-elle']);
+	});
+	it('détecte le tiret manquant avant le t euphonique (WooCommerce)', () => {
+		expect(matches(rgxInversionMissingHyphen, 'L’outil a t-il été exécuté avec succès ?')).toEqual([' t-il']);
+	});
+	it('détecte le tiret manquant avec on', () => {
+		expect(matches(rgxInversionMissingHyphen, 'Comment modifie t-on ce réglage ?')).toEqual([' t-on']);
+	});
+	it('ne signale pas un mot qui commence par « on » ou « il » après le t', () => {
+		expect(matches(rgxInversionMissingHyphen, 'Le compte t-online et le format t-ilot.')).toEqual([]);
+	});
+	it('ne signale pas les inversions correctes', () => {
+		expect(matches(rgxInversionMissingHyphen, correctInversions)).toEqual([]);
+	});
+});
+
+describe('rgxInversionExtraT', () => {
+	it('détecte un t euphonique en trop après un verbe en t (Burst Statistics)', () => {
+		expect(matches(rgxInversionExtraT, 'Est-t-il possible d’installer Burst Statistics ?')).toEqual(['-t-il']);
+	});
+	it('détecte un t euphonique en trop après un verbe en d', () => {
+		expect(matches(rgxInversionExtraT, 'Prend-t-elle en charge le multisite ?')).toEqual(['-t-elle']);
+	});
+	it('ne signale pas les inversions correctes', () => {
+		expect(matches(rgxInversionExtraT, correctInversions)).toEqual([]);
 	});
 });
 
