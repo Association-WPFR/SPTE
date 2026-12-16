@@ -12,3 +12,8 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    ignore:
+      # Node est fixé par .nvmrc : les types doivent rester sur la même version majeure
+      - dependency-name: "@types/node"
+        update-types:
+          - "version-update:semver-major"

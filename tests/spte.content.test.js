@@ -173,6 +173,16 @@ describe('frenchFlag', () => {
 		expect(ctx.frenchLocaleCard.classList.contains('sp-frenchies--locale-card')).toBe(true);
 	});
 
+	it('pose le drapeau sur la bulle de pourcentage du tableau des locales d\'un projet', () => {
+		document.body.innerHTML = '<div id="translation-sets"><table><tbody><tr><td><strong><a href="/projects/wp/dev/admin/fr/default/">French (France)</a></strong><span class="bubble morethan90">100%</span></td></tr></tbody></table></div>';
+		const ctx = { frenchStatsSpecific: document.querySelector('#translation-sets a'), frenchStatsGlobal: null, frenchLocaleCard: null };
+		frenchFlag(ctx, 'true');
+		const bubble = document.querySelector('.bubble');
+		expect(bubble.classList.contains('sp-frenchies')).toBe(true);
+		expect(bubble.classList.contains('sp-frenchies--bubble')).toBe(true);
+		expect(ctx.frenchStatsSpecific.classList.length).toBe(0);
+	});
+
 	it('ne touche rien quand spteFrenchFlag === "false"', () => {
 		const ctx = { frenchStatsSpecific: createElement('DIV'), frenchStatsGlobal: null, frenchLocaleCard: null };
 		frenchFlag(ctx, 'false');
@@ -307,6 +317,21 @@ describe('checkTranslation', () => {
 		expect(doubleQuotes.counter).toBe(2);
 		const warning = document.querySelector('#preview-1-1 .sp-warning--quote');
 		expect(warning).not.toBeNull();
+	});
+
+	// inversionApostrophe tourne avant quotes : l'apostrophe droite de « Existe-t'il » est consommée par l'inversion,
+	// qui donne la bonne correction (un trait d'union), au lieu d'un avertissement apostrophe courbe qui mènerait à « t’il ».
+	it('signale « Existe-t\'il » comme inversion mal formée, pas comme apostrophe droite', () => {
+		const translated = document.querySelector('#preview-1-1 .translation-text');
+		translated.innerHTML = 'Existe-t\'il une pagination ?';
+		const inversionApostrophe = rules.find((rule) => rule.id === 'inversionApostrophe');
+		const quotes = rules.find((rule) => rule.id === 'quotes');
+
+		checkTranslation({ projectName: '' }, translated, 'untranslated', 'current');
+
+		expect(inversionApostrophe.counter).toBe(1);
+		expect(quotes.counter).toBe(0);
+		expect(document.querySelector('#preview-1-1 .translation-text').textContent).toBe('Existe-t\'il une pagination ?');
 	});
 
 	// Bug trouvé en revue de la 3.1 (préexistant, identique sur main) : le <span> injecté par un rule a des

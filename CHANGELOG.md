@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.2.0] - 16 décembre 2026
+
+### Added
+- Les versions de WordPress sont maintenant triées par numéro de version décroissant, la version en développement en premier, sur la liste des projets d’une locale (les deux pages sont rassemblées), sauf quand un filtre est appliqué (#129)
+- La locale `fr_FR` est maintenant remontée en tête du tableau des locales sur les pages de projet (ex. `/projects/wp/dev/admin/`) (#131)
+- Les inversions verbales mal formées (« existe-t’il », « fonctionne t-elle », « est-t-il ») sont maintenant signalées comme à vérifier (#137)
+
+### Changed
+- Le message de la règle sur le point médian est plus court et suit le format des autres règles (#102)
+- Mise à jour de DOMPurify (3.5.0) et des dépendances de développement (jsdom 31, eslint, vitest, addons-linter, minimatch, cross-spawn), sans changement visible pour les utilisateurs
+
+### Fixed
+- Les inversions verbales comme « est-elle », « peut-elle » ou « fonctionne-t-elle » ne sont plus signalées à tort comme de l’écriture inclusive (#102)
+- Les fichiers aux formats `.heic`, `.tsv`, `.webm`, `.webp`, `.wpress` et `.xsl` ne sont plus signalés à tort comme contenant un point mal placé (#135)
+- Les noms « Claude Desktop », « WP Grid Builder », « Elementor Website Builder », « Avada Builder » et « Fusion Builder » cités dans une traduction ne sont plus signalés à tort (#133)
+- Le drapeau français s’affiche maintenant juste après la bulle de pourcentage dans le tableau des locales d’un projet, sans la chevaucher (#131)
+
 ## [3.1.2] - 1er novembre 2026
 
 ### Changed
