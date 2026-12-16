@@ -1,6 +1,6 @@
 # Changelog
 
-## [3.2.0] - xx décembre 2026
+## [3.2.0] - 16 décembre 2026
 
 ### Added
 - Les versions de WordPress sont maintenant triées par numéro de version décroissant, la version en développement en premier, sur la liste des projets d’une locale (les deux pages sont rassemblées), sauf quand un filtre est appliqué (#129)
