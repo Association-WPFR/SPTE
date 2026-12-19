@@ -29,6 +29,8 @@ import {
 	rgxInversionApostrophe,
 	rgxInversionMissingHyphen,
 	rgxInversionExtraT,
+	rgxRepeatedNbsp,
+	rgxRepeatedSpaces,
 	rules,
 } from './rules';
 
@@ -785,13 +787,63 @@ describe('rgxInversionExtraT', () => {
 	});
 });
 
-describe('règle Space (double espace interne)', () => {
-	// Issue #26 : la règle `Space` ne ciblait que le début/fin de ligne, pas un double espace
-	// au milieu d'une phrase.
+describe('rgxRepeatedNbsp', () => {
+	it('détecte deux espaces insécables avant un point d’interrogation', () => {
+		expect(matches(rgxRepeatedNbsp, 'Prêt\u00a0\u00a0?')).toEqual(['\u00a0\u00a0']);
+	});
+	it('détecte chaque groupe à l’intérieur de guillemets français', () => {
+		expect(matches(rgxRepeatedNbsp, '«\u00a0\u00a0Suziwan\u00a0\u00a0»')).toHaveLength(2);
+	});
+	it('détecte les espaces fines insécables et le mélange des deux insécables', () => {
+		expect(matches(rgxRepeatedNbsp, 'Prêt\u202f\u202f?')).toHaveLength(1);
+		expect(matches(rgxRepeatedNbsp, 'Prêt\u00a0\u202f?')).toHaveLength(1);
+	});
+	it('détecte une espace normale à côté d’une insécable, dans les deux ordres', () => {
+		expect(matches(rgxRepeatedNbsp, 'Prêt \u00a0?')).toEqual([' \u00a0']);
+		expect(matches(rgxRepeatedNbsp, 'Prêt\u00a0 ?')).toEqual(['\u00a0 ']);
+	});
+	it('détecte plus de deux espaces en un seul groupe', () => {
+		expect(matches(rgxRepeatedNbsp, 'Prêt\u00a0\u00a0\u00a0?')).toEqual(['\u00a0\u00a0\u00a0']);
+		expect(matches(rgxRepeatedNbsp, 'Prêt  \u00a0?')).toEqual(['  \u00a0']);
+	});
+	it('ignore une espace insécable seule', () => {
+		expect(matches(rgxRepeatedNbsp, '«\u00a0Prêt\u202f?\u00a0»')).toEqual([]);
+	});
+	it('ignore les espaces normales, seules ou répétées', () => {
+		expect(matches(rgxRepeatedNbsp, 'mot mot  mot   mot')).toEqual([]);
+	});
+});
+
+// Issue #26 : double espace au milieu d'une phrase.
+describe('rgxRepeatedSpaces', () => {
+	it('détecte deux espaces au milieu d’une phrase', () => {
+		expect(matches(rgxRepeatedSpaces, 'Le service d’e-mail  n’est pas disponible')).toEqual(['  ']);
+	});
+	it('détecte plus de deux espaces en un seul groupe', () => {
+		expect(matches(rgxRepeatedSpaces, 'mot    mot')).toEqual(['    ']);
+	});
+	it('ignore les espaces en bord de ligne (indentation)', () => {
+		expect(matches(rgxRepeatedSpaces, '  début\n    indenté  \n\t  fin  ')).toEqual([]);
+	});
+	it('ignore une espace simple entre deux mots', () => {
+		expect(matches(rgxRepeatedSpaces, 'mot mot')).toEqual([]);
+	});
+	it('laisse à rgxRepeatedNbsp les groupes qui contiennent une insécable', () => {
+		expect(matches(rgxRepeatedSpaces, 'Prêt  \u00a0? Prêt\u00a0  ?')).toEqual([]);
+	});
+});
+
+describe('règle Space (bords de ligne)', () => {
 	const spaceRegex = rules.find((rule) => rule.id === 'Space').regex;
 
-	it('détecte un double espace au milieu d\'une phrase', () => {
-		expect(matches(spaceRegex, 'mot  mot')).toEqual(['  ']);
+	it('détecte en un seul groupe plusieurs espaces en début ou en fin de chaîne', () => {
+		expect(matches(spaceRegex, '  Combien de lignes   ')).toEqual(['  ', '   ']);
+	});
+	it('détecte toute l\'indentation d\'une ligne', () => {
+		expect(matches(spaceRegex, 'if (a) {\n      b;\n  }')).toEqual(['      ', '  ']);
+	});
+	it('laisse un double espace interne à rgxRepeatedSpaces', () => {
+		expect(matches(spaceRegex, 'mot  mot')).toEqual([]);
 	});
 	it('détecte toujours une espace en début de chaîne', () => {
 		expect(matches(spaceRegex, ' début')).toHaveLength(1);
