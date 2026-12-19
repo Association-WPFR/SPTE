@@ -1,6 +1,6 @@
 import DOMPurify from 'dompurify';
 import { rules, charTitle, charClass, NBSP, rgxExclamationPointStrict, rgxQuestionMarkStrict, rgxSemiColonStrict } from '../utils/rules';
-import { addStyle, createElement, parseCsv, isPartOfProjectName, stripHighlightTags, isInsideHtmlTag, isInsideDoubleBracketBlock, getReplaceMatchPosition } from '../utils/helpers';
+import { addStyle, createElement, parseCsv, isPartOfProjectName, stripHighlightTags, isInsideHtmlTag, stripEscapedTags, isInsideEscapedTag, isInsideDoubleBracketBlock, getReplaceMatchPosition } from '../utils/helpers';
 import { buildWarningSpanHTML } from '../utils/warnings';
 import { isInsideProductName } from '../utils/product-names';
 import { createDefaultSettings } from '../utils/settings';
@@ -82,7 +82,7 @@ export function checkTranslation(ctx, translation, oldStatus, newStatus) {
 	// un échappement (\u00a0) : un caractère littéral se confond avec une espace normale et peut être normalisé sans que ça se voie (issue #79).
 	text = text.replaceAll(/&nbsp;/gmi, NBSP);
 
-	let textWithoutTags = text.replaceAll(/&lt;.*?(?<!\/)&gt;/gmi, '');
+	let textWithoutTags = stripEscapedTags(text);
 	for (const rule of rules) {
 		text = text.replace(rule.regex, (string, ...replaceArgs) => {
 			const { offset, fullString } = getReplaceMatchPosition(replaceArgs);
@@ -94,13 +94,19 @@ export function checkTranslation(ctx, translation, oldStatus, newStatus) {
 				return string;
 			}
 
+			// Attributs d'une balise citée dans la traduction (ex: target='_blank') : du code, pas du texte à vérifier.
+			if (isInsideEscapedTag(fullString, offset)) {
+				return string;
+			}
+
 			// Contenu d'un bloc d'interpolation JS {{ }}/[[ ]] : pas du texte français à vérifier. Voir issue #27.
 			if (isInsideDoubleBracketBlock(fullString, offset)) {
 				return string;
 			}
 
-			// Un match absent de textWithoutTags est à l'intérieur d'une balise, à ignorer. Suppose que
-			// l'ordre de ce replace() et du textWithoutTags.replace(string, '') qui suit reste identique.
+			// Un match absent de textWithoutTags n'existe qu'à cause d'une balise voisine (ex: « ! » précédé de
+			// <b> et non de l'espace insécable qui est avant), à ignorer. Suppose que l'ordre de ce replace()
+			// et du textWithoutTags.replace(string, '') qui suit reste identique.
 			if (!textWithoutTags.match(rule.regex)) {
 				return string;
 			}
@@ -170,11 +176,14 @@ export function checkTranslation(ctx, translation, oldStatus, newStatus) {
 export function checkConsistencyTranslation(ctx, translation) {
 	let text = stripHighlightTags(translation.innerHTML);
 	text = text.replaceAll(/&nbsp;/gmi, NBSP);
-	let textWithoutTags = text.replaceAll(/&lt;.*?(?<!\/)&gt;/gmi, '');
+	let textWithoutTags = stripEscapedTags(text);
 	for (const rule of rules) {
 		text = text.replace(rule.regex, (string, ...replaceArgs) => {
 			const { offset, fullString } = getReplaceMatchPosition(replaceArgs);
 			if (isInsideHtmlTag(fullString, offset)) {
+				return string;
+			}
+			if (isInsideEscapedTag(fullString, offset)) {
 				return string;
 			}
 			if (isInsideDoubleBracketBlock(fullString, offset)) {

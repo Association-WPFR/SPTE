@@ -123,6 +123,30 @@ export function isInsideHtmlTag(text, offset) {
 	return text.lastIndexOf('<', offset - 1) > text.lastIndexOf('>', offset - 1);
 }
 
+// Balise citée dans la traduction (ex: <a target='_blank'>), échappée par innerHTML. Les balises auto-fermantes (<br />) sont exclues.
+const ESCAPED_TAG_REGEX = /&lt;.*?(?<!\/)&gt;/gmi;
+
+/**
+ * Retire les balises citées dans la traduction, pour ne garder que le texte à vérifier.
+ * @param {string} text
+ * @returns {string}
+ */
+export function stripEscapedTags(text) {
+	return text.replaceAll(ESCAPED_TAG_REGEX, '');
+}
+
+/**
+ * Détecte une position à l'intérieur d'une balise citée dans la traduction : ses attributs sont du code,
+ * pas du texte français à vérifier (ex: les apostrophes de target='_blank'). Même définition d'une balise
+ * que stripEscapedTags.
+ * @param {string} text
+ * @param {number} offset
+ * @returns {boolean}
+ */
+export function isInsideEscapedTag(text, offset) {
+	return [...text.matchAll(ESCAPED_TAG_REGEX)].some((tag) => offset >= tag.index && offset < tag.index + tag[0].length);
+}
+
 const HTML_TAG_REGEX = /<[^>]*>/g;
 // Contenu entre les délimiteurs doublés, avec tolérance à UN niveau de paire { }/[ ] imbriquée
 // (ex: ICU MessageFormat "{{count, plural, one{...} other{...}}}"). Un niveau de plus n'est pas
