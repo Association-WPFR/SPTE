@@ -439,6 +439,38 @@ describe('checkTranslation', () => {
 		expect(document.querySelector('#preview-1-1').classList.contains('sp-has-spte-error')).toBe(true);
 	});
 
+	it('signale un accent aigu employé comme apostrophe avec sa propre règle', () => {
+		const translated = document.querySelector('#preview-1-1 .translation-text');
+		translated.innerHTML = 'Correction d´un bogue mineur.';
+		const fakeQuote = rules.find((rule) => rule.id === 'fakeQuote');
+
+		checkTranslation({ projectName: '' }, translated, 'untranslated', 'current');
+
+		expect(fakeQuote.counter).toBe(1);
+		const warning = document.querySelector('#preview-1-1 .sp-warning--fake-quote');
+		expect(warning).not.toBeNull();
+		expect(warning.textContent).toBe('´');
+		expect(document.querySelector('#preview-1-1').classList.contains('sp-has-spte-error')).toBe(true);
+	});
+
+	it('signale une inversion écrite avec un accent aigu une seule fois, sans masquer un autre faux caractère', () => {
+		const translated = document.querySelector('#preview-1-1 .translation-text');
+		translated.innerHTML = 'Existe-t´il d´autres réglages';
+		const inversion = rules.find((rule) => rule.id === 'inversionApostrophe');
+		const fakeQuote = rules.find((rule) => rule.id === 'fakeQuote');
+
+		checkTranslation({ projectName: '' }, translated, 'untranslated', 'current');
+
+		expect(inversion.counter).toBe(1);
+		expect(fakeQuote.counter).toBe(1);
+		const warnings = [...document.querySelectorAll('#preview-1-1 .translation-text [class*="sp-warning--"]')];
+		expect(warnings.map((warning) => warning.textContent)).toEqual(['-t´il', '´']);
+		// Le second surlignage porte bien sur « d´autres », pas sur l'accent déjà inclus dans l'inversion.
+		expect(warnings[0].contains(warnings[1])).toBe(false);
+		expect(warnings[1].previousSibling.textContent).toBe(' d');
+		expect(document.querySelector('#preview-1-1 .translation-text').textContent).toBe('Existe-t´il d´autres réglages');
+	});
+
 	// Issue #80 : GlotDict surligne les espaces insécables avec un <span style="background-color:yellow">
 	// avant SPTE ; les règles ne doivent pas s'appliquer dans les attributs de cette balise.
 	it('ne signale pas le balisage de surlignage de GlotDict et laisse le texte intact', () => {

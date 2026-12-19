@@ -3,6 +3,7 @@ import {
 	rgxBadWords,
 	rgxSingleQuotes,
 	rgxReversedQuote,
+	rgxFakeQuote,
 	rgxDoubleQuotes,
 	rgxSlash,
 	rgxOpenHook,
@@ -146,6 +147,22 @@ describe('rgxReversedQuote', () => {
 	it('ignore l\'apostrophe dans un placeholder printf (%s)', () => {
 		expect(matches(rgxReversedQuote, '%s‘appelle')).toEqual([]);
 		expect(matches(rgxReversedQuote, '‘%s')).toEqual([]);
+	});
+});
+
+describe('rgxFakeQuote', () => {
+	it.each(['´', '`', '′', 'ʼ', '‛'])('détecte %s à la place de l’apostrophe', (char) => {
+		expect(matches(rgxFakeQuote, `d${char}un`)).toEqual([char]);
+	});
+	it('détecte un faux caractère devant un mot accentué ou une variable', () => {
+		expect(matches(rgxFakeQuote, 'l`été')).toEqual(['`']);
+		expect(matches(rgxFakeQuote, 'l´%s')).toEqual(['´']);
+	});
+	it.each(['existe-t´il', 'existe t´elle'])('laisse « %s » à la règle des inversions', (text) => {
+		expect(matches(rgxFakeQuote, text)).toEqual([]);
+	});
+	it.each(['d’un', 'd\'un', 'd‘un', '5′', '`wp-config.php`', 'le fichier `code` ici'])('ignore « %s »', (text) => {
+		expect(matches(rgxFakeQuote, text)).toEqual([]);
 	});
 });
 
@@ -735,6 +752,9 @@ describe('rgxEpicenePunctuation', () => {
 const correctInversions = 'Y a-t-il une démo ? Fonctionne-t-elle hors ligne ? Que peut-on faire ? Est-il compatible ? Prend-elle en charge le multisite ?';
 
 describe('rgxInversionApostrophe', () => {
+	it.each(['´', '`', '′', 'ʼ', '‛'])('détecte une inversion écrite avec %s', (char) => {
+		expect(matches(rgxInversionApostrophe, `existe-t${char}il`)).toEqual([`-t${char}il`]);
+	});
 	it('détecte une apostrophe courbe à la place du tiret (Imagify)', () => {
 		expect(matches(rgxInversionApostrophe, 'Que se passe-t’il lorsque l’extension est désactivée ?')).toEqual(['-t’il']);
 	});
