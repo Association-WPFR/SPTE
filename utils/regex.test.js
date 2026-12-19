@@ -29,6 +29,7 @@ import {
 	rgxInversionApostrophe,
 	rgxInversionMissingHyphen,
 	rgxInversionExtraT,
+	rgxWordPressCase,
 	rules,
 } from './rules';
 
@@ -782,6 +783,37 @@ describe('rgxInversionExtraT', () => {
 	});
 	it('ne signale pas les inversions correctes', () => {
 		expect(matches(rgxInversionExtraT, correctInversions)).toEqual([]);
+	});
+});
+
+describe('rgxWordPressCase', () => {
+	it.each([
+		['Optimisation pour wordpress 7.2', 'wordpress'],
+		['page politique de confidentialité rgpd wordpress', 'wordpress'],
+		['Wordpress simple', 'Wordpress'],
+		['Google Tag Manager pour Wordpress', 'Wordpress'],
+		['Votre site Wordpress.', 'Wordpress'],
+		['L’admin de l’extension (Wordpress)', 'Wordpress'],
+		['%1$sWordpress Database Reset', 'Wordpress'],
+		['%1$swordPress', 'wordPress'],
+	])('détecte la mauvaise casse dans « %s »', (text, expected) => {
+		expect(matches(rgxWordPressCase, text)).toEqual([expected]);
+	});
+
+	it.each([
+		['la bonne graphie', 'Votre site WordPress est à jour.'],
+		['la bonne graphie après une variable', '%1$sWordPress'],
+		['un texte tout en capitales', 'PARE-FEU WORDPRESS'],
+		['un nom de domaine', 'Impossible d’installer %s depuis wordpress.org'],
+		['une URL', 'https://fr.wordpress.org/support/article/page-jumps/'],
+		['un chemin', 'exemple.com/wordpress.'],
+		['une adresse e-mail', 'wordpress@example.com'],
+		['un paquet npm', '@wordpress/scripts'],
+		['un identifiant avec trait d’union', 'Envoyez le dossier wordpress-importer'],
+		['un identifiant plus long', 'wordpressuser'],
+		['une fonction', 'rsssl_find_wordpress_base_path()'],
+	])('ignore %s', (_label, text) => {
+		expect(matches(rgxWordPressCase, text)).toEqual([]);
 	});
 });
 

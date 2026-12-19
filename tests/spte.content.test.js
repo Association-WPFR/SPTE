@@ -334,6 +334,17 @@ describe('checkTranslation', () => {
 		expect(document.querySelector('#preview-1-1 .translation-text').textContent).toBe('Existe-t\'il une pagination ?');
 	});
 
+	it('signale « Wordpress » dans le texte, pas dans l’adresse d’une balise affichée', () => {
+		const translated = document.querySelector('#preview-1-1 .translation-text');
+		translated.innerHTML = 'Le &lt;a href="https://wordpress.org/support/"&gt;forum Wordpress&lt;/a&gt; de WordPress';
+		const wordPressCase = rules.find((rule) => rule.id === 'wordPressCase');
+
+		checkTranslation({ projectName: '' }, translated, 'untranslated', 'current');
+
+		expect(wordPressCase.counter).toBe(1);
+		expect(document.querySelector('#preview-1-1 .sp-warning--char').textContent).toBe('Wordpress');
+	});
+
 	// Bug trouvé en revue de la 3.1 (préexistant, identique sur main) : le <span> injecté par un rule a des
 	// attributs entre guillemets doubles (tabindex="0", aria-label="…") ; sans garde, le rule doubleQuotes qui
 	// tourne ensuite dans la même passe matche AUSSI ces guillemets d'attributs et corrompt le balisage déjà posé.

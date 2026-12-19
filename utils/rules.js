@@ -199,6 +199,11 @@ export const rgxInversionMissingHyphen = /(?<=[a-zà-ÿ]) t-(?:il|elle|on)(?![a-
 // T euphonique en trop après un verbe déjà terminé par t ou d : « est-t-il », « prend-t-elle ».
 export const rgxInversionExtraT = /(?<=[a-zà-ÿ][td])-t-(?:il|elle|on)(?![a-zà-ÿ])/gmi;
 
+// « WordPress » mal capitalisé (« wordpress », « Wordpress », « wordPress »). « WORDPRESS » est admis : il suit un texte tout
+// en capitales. Les bornes excluent les adresses, chemins et identifiants (« wordpress.org », « wordpress-importer »), mais
+// pas une variable collée au mot (« %1$sWordpress »), dont la lettre finale serait sinon prise pour le début d'un identifiant.
+export const rgxWordPressCase = /(?:(?<=%(?:\d+\$)?[sd])|(?<![\w\-./@#:=$À-ÿ]))(?!WordPress|WORDPRESS)[Ww][Oo][Rr][Dd][Pp][Rr][Ee][Ss][Ss](?![\w\-/@=À-ÿ]|\.[a-z])/gm;
+
 export const charTitle = 'Caractères à vérifier : ';
 export const charClass = 'sp-warning--char';
 const spaceBeforeTitle = 'Espace précédente manquante ou espace suivante en trop';
@@ -266,6 +271,16 @@ export const rules = [
 		cssClass: charClass,
 		counter: 0,
 		regex: rgxInversionExtraT,
+	},
+	{
+		id: 'wordPressCase',
+		name: 'casse de WordPress',
+		title: charTitle,
+		message: 'Écrire WordPress, avec un W et un P majuscules',
+		severity: 'toVerify',
+		cssClass: charClass,
+		counter: 0,
+		regex: rgxWordPressCase,
 	},
 	{
 		id: 'quotes',
