@@ -264,6 +264,16 @@ describe('rowsDisplay', () => {
 });
 
 // Issue #75 : page /consistency/, structure sans tr.preview/.translation-text (voir checkTranslation ci-dessous).
+// Texte visible qui précède chaque apostrophe signalée : permet de savoir quelle occurrence est surlignée, pas seulement combien.
+function getTextBeforeQuotes(container) {
+	return [...container.querySelectorAll('.sp-warning--quote')].map((span) => {
+		const range = document.createRange();
+		range.setStart(container, 0);
+		range.setEndBefore(span);
+		return range.toString();
+	});
+}
+
 describe('checkConsistencyTranslation(s)', () => {
 	beforeEach(() => {
 		document.body.innerHTML = '<table><tbody>'
@@ -291,6 +301,15 @@ describe('checkConsistencyTranslation(s)', () => {
 		expect(() => checkConsistencyTranslation({ projectName: '' }, translation)).not.toThrow();
 
 		expect(document.querySelector('#t-2 .sp-warning--char')).not.toBeNull();
+	});
+
+	it('surligne l\'apostrophe du texte, pas celle d\'un attribut de balise', () => {
+		const translation = document.querySelector('#t-2 strong');
+		translation.textContent = 'Voir <a target=\'_blank\'>la page</a> de l\'auteur';
+
+		checkConsistencyTranslation({ projectName: '' }, translation);
+
+		expect(getTextBeforeQuotes(document.querySelector('#t-2 strong'))).toEqual(['Voir <a target=\'_blank\'>la page</a> de l']);
 	});
 
 	it('parcourt tous les tr.new-translation th strong de la page', () => {
@@ -332,6 +351,28 @@ describe('checkTranslation', () => {
 		expect(inversionApostrophe.counter).toBe(1);
 		expect(quotes.counter).toBe(0);
 		expect(document.querySelector('#preview-1-1 .translation-text').textContent).toBe('Existe-t\'il une pagination ?');
+	});
+
+	// Chaînes réelles de Google Sitemap Generator et de SeedProd.
+	it.each([
+		[
+			'Aucun abonnement n\'est nécessaire, cependant, vous pouvez rejoindre les <a href=\'%s\' target=\'_blank\'>outils Microsoft Bing pour webmaster</a> pour plus de détails sur l\'exploration.',
+			['n', 'l'],
+		],
+		[
+			'Pour débloquer plus de fonctionnalités, envisagez la <a href=\'%s\' target=\'_blank\'>mise à niveau vers PRO</a>. En tant qu\'utilisateur',
+			['qu'],
+		],
+	])('surligne les apostrophes du texte, pas celles des attributs de balise : %s', (string, expectedWords) => {
+		const translated = document.querySelector('#preview-1-1 .translation-text');
+		translated.textContent = string;
+
+		checkTranslation({ projectName: '' }, translated, 'untranslated', 'current');
+
+		const container = document.querySelector('#preview-1-1 .translation-text');
+		expect(getTextBeforeQuotes(container).map((before) => before.split(' ').at(-1))).toEqual(expectedWords);
+		expect(rules.find((rule) => rule.id === 'quotes').counter).toBe(expectedWords.length);
+		expect(container.textContent).toBe(string);
 	});
 
 	// Bug trouvé en revue de la 3.1 (préexistant, identique sur main) : le <span> injecté par un rule a des

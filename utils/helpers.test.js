@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseCsv, isPartOfProjectName, stripHighlightTags, isInsideHtmlTag, isInsideDoubleBracketBlock } from './helpers';
+import { parseCsv, isPartOfProjectName, stripHighlightTags, isInsideHtmlTag, stripEscapedTags, isInsideEscapedTag, isInsideDoubleBracketBlock } from './helpers';
 import { buildWarningSpanHTML } from './warnings';
 
 describe('parseCsv', () => {
@@ -108,6 +108,24 @@ describe('stripHighlightTags', () => {
 
 	it('ne fait aucun travail regex si le texte ne contient aucun <span', () => {
 		expect(stripHighlightTags('Simple texte : « ok »')).toBe('Simple texte : « ok »');
+	});
+});
+
+describe('stripEscapedTags / isInsideEscapedTag', () => {
+	const text = 'Voir &lt;a target=\'_blank\'&gt;la page&lt;/a&gt; de l\'auteur';
+
+	it('retire les balises et garde le texte', () => {
+		expect(stripEscapedTags(text)).toBe('Voir la page de l\'auteur');
+	});
+
+	it('détecte une position dans les attributs d\'une balise', () => {
+		expect(isInsideEscapedTag(text, text.indexOf('\'_blank'))).toBe(true);
+	});
+
+	it('ignore une position dans le texte, avant, entre ou après les balises', () => {
+		expect(isInsideEscapedTag(text, 0)).toBe(false);
+		expect(isInsideEscapedTag(text, text.indexOf('la page'))).toBe(false);
+		expect(isInsideEscapedTag(text, text.indexOf('\'auteur'))).toBe(false);
 	});
 });
 
