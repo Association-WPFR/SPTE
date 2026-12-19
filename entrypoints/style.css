@@ -576,7 +576,8 @@
 	}
 
 	.gp-content .sp-warning--quote,
-	.gp-content .sp-warning--reversed-quote {
+	.gp-content .sp-warning--reversed-quote,
+	.gp-content .sp-warning--fake-quote {
 		box-shadow: #ec130e 0px 0px 0px 2px inset;
 	}
 

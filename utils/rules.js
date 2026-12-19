@@ -103,6 +103,12 @@ export const rgxSingleQuotes = buildQuoteRegex('\u0027');
 // L'apostrophe courbe inversée (U+2018) est à ne pas confondre avec U+2019 (la bonne, jamais signalée).
 export const rgxReversedQuote = buildQuoteRegex('\u2018');
 
+// Caractères employés à tort comme apostrophe, après une lettre : accent aigu (U+00B4), prime (U+2032), lettre
+// modificative apostrophe (U+02BC), virgule culbutée supérieure (U+201B). L'accent grave doit aussi être suivi
+// d'une lettre, car il encadre du code dans les readme. Les inversions (« existe-t´il ») sont exclues : elles relèvent
+// de rgxInversionApostrophe, et un second surlignage dans le sien ferait oublier le faux caractère suivant.
+export const rgxFakeQuote = /(?<=[a-zÀ-ÿœ])(?!(?<=[ -]t).(?:il|elle|on)(?![a-zà-ÿ]))(?:[\u00b4\u2032\u02bc\u201b]|`(?=[a-zÀ-ÿœ]))/gmi;
+
 // Exclut les guillemets d'un attribut HTML (href="...", title="..."), puisque le texte traité
 // peut contenir du HTML inline. https://github.com/Association-WPFR/SPTE/wiki/rgxDoubleQuotes
 export const rgxDoubleQuotes = new RegExp('(?<!href\\=|href\\="[^"]*?|title\\=|title\\="[^"]*?)"', 'gm');
@@ -192,8 +198,8 @@ export const rgxEpicenePunctuation = /(?<=[a-zÀ-ú])[.\-*](?:e|rice|trice|ve|eu
 // le message donne la bonne correction. Le t euphonique manquant (« a-il ») n'est pas couvert : aucune occurrence
 // réelle mesurée, et risque de faux positifs (URL). Le caractère qui précède le t (espace ou trait d'union) est inclus
 // dans le match pour rendre l'erreur visible.
-// Apostrophe à la place du trait d'union : « existe-t’il », « existe t’il ».
-export const rgxInversionApostrophe = /(?<=[a-zà-ÿ])[ -]?t['’](?:il|elle|on)(?![a-zà-ÿ])/gmi;
+// Apostrophe (ou faux caractère d'apostrophe, cf. rgxFakeQuote) à la place du trait d'union : « existe-t’il », « existe t’il », « existe-t´il ».
+export const rgxInversionApostrophe = /(?<=[a-zà-ÿ])[ -]?t['’´`′ʼ‛](?:il|elle|on)(?![a-zà-ÿ])/gmi;
 // Espace à la place du trait d'union avant le t euphonique : « fonctionne t-elle ».
 export const rgxInversionMissingHyphen = /(?<=[a-zà-ÿ]) t-(?:il|elle|on)(?![a-zà-ÿ])/gmi;
 // T euphonique en trop après un verbe déjà terminé par t ou d : « est-t-il », « prend-t-elle ».
@@ -286,6 +292,16 @@ export const rules = [
 		cssClass: 'sp-warning--reversed-quote',
 		counter: 0,
 		regex: rgxReversedQuote,
+	},
+	{
+		id: 'fakeQuote',
+		name: 'faux caractère d’apostrophe',
+		title: 'Faux caractères d’apostrophe : ',
+		message: 'Accent ou caractère ressemblant au lieu d’une apostrophe courbe (’)',
+		severity: 'certain',
+		cssClass: 'sp-warning--fake-quote',
+		counter: 0,
+		regex: rgxFakeQuote,
 	},
 	{
 		id: 'doubleQuotes',
