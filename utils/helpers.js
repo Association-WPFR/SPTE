@@ -80,9 +80,15 @@ export function parseCsv(text) {
  */
 export function isPartOfProjectName(text, offset, matchedLength, projectName) {
 	if (!projectName) { return false; }
-	const projectNameIndex = text.toLowerCase().indexOf(projectName.toLowerCase());
-	if (projectNameIndex === -1) { return false; }
-	return offset >= projectNameIndex && offset + matchedLength <= projectNameIndex + projectName.length;
+	const lowerText = text.toLowerCase();
+	const lowerName = projectName.toLowerCase();
+	// Le nom peut être cité plusieurs fois dans la même traduction : on vérifie chaque citation.
+	let index = lowerText.indexOf(lowerName);
+	while (index !== -1) {
+		if (offset >= index && offset + matchedLength <= index + projectName.length) { return true; }
+		index = lowerText.indexOf(lowerName, index + 1);
+	}
+	return false;
 }
 
 // Surlignages qu'on sait poser dans une traduction et qui ne font pas partie de son contenu :

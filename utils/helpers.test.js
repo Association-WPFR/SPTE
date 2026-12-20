@@ -72,6 +72,17 @@ describe('isPartOfProjectName', () => {
 		expect(isPartOfProjectName('une phrase quelconque', 0, 6, 'Super Widget')).toBe(false);
 	});
 
+	it('reconnaît chaque citation du nom quand il est cité plusieurs fois', () => {
+		const text = 'Seule WP Reset restera activée. WP Reset ne fait aucune sauvegarde.';
+		expect(isPartOfProjectName(text, text.indexOf('Reset'), 'Reset'.length, 'WP Reset')).toBe(true);
+		expect(isPartOfProjectName(text, text.lastIndexOf('Reset'), 'Reset'.length, 'WP Reset')).toBe(true);
+	});
+
+	it('signale toujours le mot employé seul entre deux citations du nom', () => {
+		const text = 'WP Reset fait un reset complet avec WP Reset';
+		expect(isPartOfProjectName(text, text.indexOf('reset'), 'reset'.length, 'WP Reset')).toBe(false);
+	});
+
 	it('retourne false si le nom du projet est vide (breadcrumb absent/non lu)', () => {
 		expect(isPartOfProjectName('widget', 0, 6, '')).toBe(false);
 	});
