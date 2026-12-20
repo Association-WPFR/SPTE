@@ -334,6 +334,47 @@ describe('checkTranslation', () => {
 		expect(document.querySelector('#preview-1-1 .translation-text').textContent).toBe('Existe-t\'il une pagination ?');
 	});
 
+	// repeatedNbsp tourne après les règles de ponctuation : le « ? » est bien précédé d'une insécable, seules les espaces sont signalées.
+	it('signale deux espaces insécables avant un « ? » par un seul surlignage, sans signaler le « ? »', () => {
+		const translated = document.querySelector('#preview-1-1 .translation-text');
+		translated.innerHTML = 'Prêt&nbsp;&nbsp;?';
+
+		checkTranslation({ projectName: '' }, translated, 'untranslated', 'current');
+
+		const warnings = document.querySelectorAll('#preview-1-1 .translation-text .sp-warning--char');
+		expect(warnings).toHaveLength(1);
+		expect(warnings[0].textContent).toBe('\u00a0\u00a0');
+		expect(rules.find((rule) => rule.id === 'repeatedNbsp').counter).toBe(1);
+		expect(rules.find((rule) => rule.id === 'questionMark').counter).toBe(0);
+		expect(document.querySelector('#preview-1-1 .translation-text').textContent).toBe('Prêt\u00a0\u00a0?');
+	});
+
+	it('signale une double espace normale et une double espace insécable chacune avec sa propre règle', () => {
+		const translated = document.querySelector('#preview-1-1 .translation-text');
+		translated.innerHTML = 'Une boîte  postale est-elle prête&nbsp;&nbsp;?';
+
+		checkTranslation({ projectName: '' }, translated, 'untranslated', 'current');
+
+		const warnings = [...document.querySelectorAll('#preview-1-1 .translation-text .sp-warning--char')];
+		expect(warnings.map((warning) => warning.textContent)).toEqual(['  ', '\u00a0\u00a0']);
+		expect(rules.find((rule) => rule.id === 'repeatedSpaces').counter).toBe(1);
+		expect(rules.find((rule) => rule.id === 'repeatedNbsp').counter).toBe(1);
+		expect(document.querySelector('#preview-1-1 .translation-text .sp-spaces--showing')).toBeNull();
+	});
+
+	it('adapte le message des espaces multiples à l\'espace attendue', () => {
+		const translated = document.querySelector('#preview-1-1 .translation-text');
+		translated.innerHTML = 'Cache&nbsp;&nbsp;: pour le pays&nbsp; «&nbsp;%s&nbsp;»';
+
+		checkTranslation({ projectName: '' }, translated, 'untranslated', 'current');
+
+		const warnings = [...document.querySelectorAll('#preview-1-1 .translation-text .sp-warning--char')];
+		expect(warnings.map((warning) => [warning.textContent, warning.getAttribute('aria-label')])).toEqual([
+			['\u00a0\u00a0', 'espaces insécables multiples. Plusieurs espaces de suite au lieu d’une seule espace insécable'],
+			['\u00a0 ', 'espaces multiples. Plusieurs espaces de suite au lieu d’une seule'],
+		]);
+	});
+
 	// Bug trouvé en revue de la 3.1 (préexistant, identique sur main) : le <span> injecté par un rule a des
 	// attributs entre guillemets doubles (tabindex="0", aria-label="…") ; sans garde, le rule doubleQuotes qui
 	// tourne ensuite dans la même passe matche AUSSI ces guillemets d'attributs et corrompt le balisage déjà posé.

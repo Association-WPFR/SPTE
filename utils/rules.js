@@ -199,6 +199,22 @@ export const rgxInversionMissingHyphen = /(?<=[a-zà-ÿ]) t-(?:il|elle|on)(?![a-
 // T euphonique en trop après un verbe déjà terminé par t ou d : « est-t-il », « prend-t-elle ».
 export const rgxInversionExtraT = /(?<=[a-zà-ÿ][td])-t-(?:il|elle|on)(?![a-zà-ÿ])/gmi;
 
+// Groupe entier d'espaces de suite, dont au moins une insécable.
+const anySpace = `[ ${NBSP}${NNBSP}]`;
+const repeatedNbspGroup = `(?<!${anySpace})(?=[ ]*${nbspAny})${anySpace}{2,}(?!${anySpace})`;
+// Contextes où une seule insécable est attendue : après « ou avant : ; ! ? ». Le caractère voisin peut déjà être entouré d'un surlignage, d'où les
+// balises tolérées. Pas de % : il commence souvent une variable (« publications %s »), où il faut une espace normale.
+const highlightTags = '(?:<[^>]*>)*';
+const afterOpenFrQuote = `«${highlightTags}`;
+const beforeNbspPunctuation = `${highlightTags}[:;!?»]`;
+
+// Plusieurs espaces de suite là où une seule insécable est attendue (ex: deux insécables avant « ? »).
+export const rgxRepeatedNbsp = new RegExp(`(?<=${afterOpenFrQuote})${repeatedNbspGroup}|${repeatedNbspGroup}(?=${beforeNbspPunctuation})`, 'gm');
+
+// Plusieurs espaces de suite partout ailleurs (issue #26). Normales seules : ignorées en bord de ligne, où elles servent souvent à indenter du code.
+// Avec une insécable : signalées même en bord de ligne.
+export const rgxRepeatedSpaces = new RegExp(`(?<=\\S) {2,}(?=\\S)|(?<!${afterOpenFrQuote})${repeatedNbspGroup}(?!${beforeNbspPunctuation})`, 'gm');
+
 export const charTitle = 'Caractères à vérifier : ';
 export const charClass = 'sp-warning--char';
 const spaceBeforeTitle = 'Espace précédente manquante ou espace suivante en trop';
@@ -487,6 +503,27 @@ export const rules = [
 		counter: 0,
 		regex: rgxEpicenePunctuation,
 	},
+	// Placée après les règles de ponctuation : elles cherchent l'insécable juste avant le caractère, un surlignage posé entre les deux la masquerait.
+	{
+		id: 'repeatedNbsp',
+		name: 'espaces insécables multiples',
+		title: charTitle,
+		message: 'Plusieurs espaces de suite au lieu d’une seule espace insécable',
+		severity: 'toVerify',
+		cssClass: charClass,
+		counter: 0,
+		regex: rgxRepeatedNbsp,
+	},
+	{
+		id: 'repeatedSpaces',
+		name: 'espaces multiples',
+		title: charTitle,
+		message: 'Plusieurs espaces de suite au lieu d’une seule',
+		severity: 'toVerify',
+		cssClass: charClass,
+		counter: 0,
+		regex: rgxRepeatedSpaces,
+	},
 	{
 		id: 'Space',
 		name: 'espace sécable',
@@ -495,7 +532,7 @@ export const rules = [
 		severity: 'info',
 		cssClass: 'sp-spaces--showing',
 		counter: 0,
-		regex: /^ | $| {2}/gm,
+		regex: /^ +| +$/gm,
 	},
 	{
 		id: 'nbkSpaces',
