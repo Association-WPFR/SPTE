@@ -275,3 +275,19 @@ export async function sortWordPressVersionCardsAcrossPages(projectsList, search 
 	}
 	return added;
 }
+
+// Nom du projet, lu dans le fil d'Ariane. Pour une extension ou un thème, on repère le lien par son URL : sa position et le dernier
+// élément varient (« Plugins: WooCommerce » puis « Stable (latest release) » pour une extension, pas de sous-projet pour un thème).
+// Ailleurs (WordPress, Meta, applications), c'est le troisième élément.
+const PROJECT_PATH = /^\/projects\/wp-(?:plugins|themes)\/[^/]+\/?$/;
+
+/**
+ * @param {Document | Element} root
+ * @returns {string} Chaîne vide si le nom est introuvable (ex: page « Cohérence des traductions »).
+ */
+export function getProjectName(root) {
+	const links = Array.from(root.querySelectorAll('.breadcrumb li a[href]'));
+	const link = links.find((a) => PROJECT_PATH.test(new URL(/** @type {HTMLAnchorElement} */ (a).href).pathname))
+		?? root.querySelector('.breadcrumb li:nth-child(3) a');
+	return link?.textContent?.trim() ?? '';
+}

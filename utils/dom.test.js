@@ -15,6 +15,7 @@ import {
 	setRowCheckboxSafely,
 	setErrorRowsSelection,
 	FRENCH_TRANSLATION_SET_LINK,
+	getProjectName,
 } from './dom';
 
 // Fixtures réelles, cf. utils/fixtures/*.html pour leur provenance.
@@ -396,5 +397,34 @@ describe('sortWordPressVersionCardsAcrossPages', () => {
 		expect(await sortWordPressVersionCardsAcrossPages(list(), '', fetchPage)).toBe(false);
 		expect(fetchPage).not.toHaveBeenCalled();
 		expect(names()[0]).toBe('7.1.x - Development');
+	});
+});
+
+// Fils d'Ariane relevés sur translate.wordpress.org le 2026-12-20.
+describe('getProjectName', () => {
+	const projects = '<li><a href="/projects/">Projects</a></li>';
+	const locale = '<li>French (France)</li>';
+
+	it.each([
+		['une extension (stable)', 'WooCommerce', '<li>Plugins: <a href="/projects/wp-plugins/woocommerce/">WooCommerce</a></li><li><a href="/projects/wp-plugins/woocommerce/stable/">Stable (latest release)</a></li>'],
+		['une extension (readme)', 'Suziwan Referrer Log', '<li>Plugins: <a href="/projects/wp-plugins/suziwan-referrer-log/">Suziwan Referrer Log</a></li><li><a href="/projects/wp-plugins/suziwan-referrer-log/stable-readme/">Stable Readme (latest release)</a></li>'],
+		['un thème', 'Astra', '<li>Themes: <a href="/projects/wp-themes/astra/">Astra</a></li>'],
+		['un projet Meta', 'Rosetta', '<li><a href="/projects/meta/">Meta</a></li><li><a href="/projects/meta/rosetta/">Rosetta</a></li>'],
+		['une application', 'WordPress for Android', '<li><a href="/projects/apps/">Apps</a></li><li><a href="/projects/apps/android/">WordPress for Android</a></li><li><a href="/projects/apps/android/dev/">Development</a></li>'],
+	])('lit le nom pour %s', (_, expected, items) => {
+		document.body.innerHTML = `<ul class="breadcrumb">${projects}${items}${locale}</ul>`;
+		expect(getProjectName(document)).toBe(expected);
+	});
+
+	it('ignore un élément intermédiaire « Plugins » (ancien fil d’Ariane)', () => {
+		document.body.innerHTML = `<ul class="breadcrumb">${projects}<li><a href="/projects/wp-plugins/">Plugins</a></li><li><a href="/projects/wp-plugins/woocommerce/">WooCommerce</a></li><li><a href="/projects/wp-plugins/woocommerce/stable/">Stable (latest release)</a></li>${locale}</ul>`;
+		expect(getProjectName(document)).toBe('WooCommerce');
+	});
+
+	it('retourne une chaîne vide sur la page de cohérence ou sans fil d’Ariane', () => {
+		document.body.innerHTML = '<ul class="breadcrumb"><li><a href="/">Locales</a></li><li>Translation Consistency</li></ul>';
+		expect(getProjectName(document)).toBe('');
+		document.body.innerHTML = '';
+		expect(getProjectName(document)).toBe('');
 	});
 });

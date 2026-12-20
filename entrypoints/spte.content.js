@@ -7,6 +7,7 @@ import { createDefaultSettings } from '../utils/settings';
 import {
 	addForeignToolTip,
 	addEditorHighlighter,
+	getProjectName,
 	hideNonWarningRows,
 	showAllRows,
 	moveFrenchRowToFirst,
@@ -708,7 +709,7 @@ function buildContext() {
 	const GDmayBeOnBoard = localStorage.getItem('gd_language') !== null;
 
 	// Nom du projet (breadcrumb), pour ne pas signaler à tort son propre nom dans badWords (ex: une extension nommée "Widget"). Voir issue #38.
-	const projectName = document.querySelector('.breadcrumb li:nth-child(3) a')?.textContent?.trim() ?? '';
+	const projectName = getProjectName(document);
 
 	const spPopup = createElement('DIV', { id: 'sp-the-popup', class: 'sp-the-popup--hidden', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Résultats de cohérence', tabindex: '-1' });
 	const spGDNoticesContainer = createElement('DIV', { id: 'sp-gd-notices-container' });
