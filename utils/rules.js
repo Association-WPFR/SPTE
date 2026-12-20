@@ -199,11 +199,21 @@ export const rgxInversionMissingHyphen = /(?<=[a-zà-ÿ]) t-(?:il|elle|on)(?![a-
 // T euphonique en trop après un verbe déjà terminé par t ou d : « est-t-il », « prend-t-elle ».
 export const rgxInversionExtraT = /(?<=[a-zà-ÿ][td])-t-(?:il|elle|on)(?![a-zà-ÿ])/gmi;
 
-// Plusieurs espaces de suite dont au moins une insécable (ex: deux insécables avant « ? »). Les espaces normales seules relèvent de rgxRepeatedSpaces.
-export const rgxRepeatedNbsp = new RegExp(`(?=[ ]*${nbspAny})[ ${NBSP}${NNBSP}]{2,}`, 'gm');
+// Groupe entier d'espaces de suite, dont au moins une insécable.
+const anySpace = `[ ${NBSP}${NNBSP}]`;
+const repeatedNbspGroup = `(?<!${anySpace})(?=[ ]*${nbspAny})${anySpace}{2,}(?!${anySpace})`;
+// Contextes où une seule insécable est attendue : après « ou avant : ; ! ? ». Le caractère voisin peut déjà être entouré d'un surlignage, d'où les
+// balises tolérées. Pas de % : il commence souvent une variable (« publications %s »), où il faut une espace normale.
+const highlightTags = '(?:<[^>]*>)*';
+const afterOpenFrQuote = `«${highlightTags}`;
+const beforeNbspPunctuation = `${highlightTags}[:;!?»]`;
 
-// Plusieurs espaces normales de suite à l'intérieur d'une ligne (issue #26). En bord de ligne, elles servent souvent à indenter du code : ignorées.
-export const rgxRepeatedSpaces = /(?<=\S) {2,}(?=\S)/gm;
+// Plusieurs espaces de suite là où une seule insécable est attendue (ex: deux insécables avant « ? »).
+export const rgxRepeatedNbsp = new RegExp(`(?<=${afterOpenFrQuote})${repeatedNbspGroup}|${repeatedNbspGroup}(?=${beforeNbspPunctuation})`, 'gm');
+
+// Plusieurs espaces de suite partout ailleurs (issue #26). Normales seules : ignorées en bord de ligne, où elles servent souvent à indenter du code.
+// Avec une insécable : signalées même en bord de ligne.
+export const rgxRepeatedSpaces = new RegExp(`(?<=\\S) {2,}(?=\\S)|(?<!${afterOpenFrQuote})${repeatedNbspGroup}(?!${beforeNbspPunctuation})`, 'gm');
 
 export const charTitle = 'Caractères à vérifier : ';
 export const charClass = 'sp-warning--char';

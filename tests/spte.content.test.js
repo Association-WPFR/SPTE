@@ -362,6 +362,19 @@ describe('checkTranslation', () => {
 		expect(document.querySelector('#preview-1-1 .translation-text .sp-spaces--showing')).toBeNull();
 	});
 
+	it('adapte le message des espaces multiples à l\'espace attendue', () => {
+		const translated = document.querySelector('#preview-1-1 .translation-text');
+		translated.innerHTML = 'Cache&nbsp;&nbsp;: pour le pays&nbsp; «&nbsp;%s&nbsp;»';
+
+		checkTranslation({ projectName: '' }, translated, 'untranslated', 'current');
+
+		const warnings = [...document.querySelectorAll('#preview-1-1 .translation-text .sp-warning--char')];
+		expect(warnings.map((warning) => [warning.textContent, warning.getAttribute('aria-label')])).toEqual([
+			['\u00a0\u00a0', 'espaces insécables multiples. Plusieurs espaces de suite au lieu d’une seule espace insécable'],
+			['\u00a0 ', 'espaces multiples. Plusieurs espaces de suite au lieu d’une seule'],
+		]);
+	});
+
 	// Bug trouvé en revue de la 3.1 (préexistant, identique sur main) : le <span> injecté par un rule a des
 	// attributs entre guillemets doubles (tabindex="0", aria-label="…") ; sans garde, le rule doubleQuotes qui
 	// tourne ensuite dans la même passe matche AUSSI ces guillemets d'attributs et corrompt le balisage déjà posé.

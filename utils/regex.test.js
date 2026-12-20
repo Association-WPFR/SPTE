@@ -809,6 +809,15 @@ describe('rgxRepeatedNbsp', () => {
 	it('ignore une espace insécable seule', () => {
 		expect(matches(rgxRepeatedNbsp, '«\u00a0Prêt\u202f?\u00a0»')).toEqual([]);
 	});
+	it('reconnaît le contexte même si le caractère voisin est déjà surligné', () => {
+		expect(matches(rgxRepeatedNbsp, 'Prêt\u00a0\u00a0<span class="sp-warning--char">?</span>')).toHaveLength(1);
+		expect(matches(rgxRepeatedNbsp, '<span class="sp-warning--char">«</span>\u00a0\u00a0Prêt')).toHaveLength(1);
+	});
+	it('laisse à rgxRepeatedSpaces les groupes où une espace normale est attendue', () => {
+		expect(matches(rgxRepeatedNbsp, 'pour le pays:\u00a0 «\u00a0%s\u00a0»')).toEqual([]);
+		expect(matches(rgxRepeatedNbsp, 'Form Builder. \u00a0 Cette')).toEqual([]);
+		expect(matches(rgxRepeatedNbsp, 'des publications\u00a0 %s')).toEqual([]);
+	});
 	it('ignore les espaces normales, seules ou répétées', () => {
 		expect(matches(rgxRepeatedNbsp, 'mot mot  mot   mot')).toEqual([]);
 	});
@@ -828,8 +837,18 @@ describe('rgxRepeatedSpaces', () => {
 	it('ignore une espace simple entre deux mots', () => {
 		expect(matches(rgxRepeatedSpaces, 'mot mot')).toEqual([]);
 	});
-	it('laisse à rgxRepeatedNbsp les groupes qui contiennent une insécable', () => {
-		expect(matches(rgxRepeatedSpaces, 'Prêt  \u00a0? Prêt\u00a0  ?')).toEqual([]);
+	it('détecte un groupe avec une insécable là où une espace normale est attendue', () => {
+		expect(matches(rgxRepeatedSpaces, 'pour le pays:\u00a0 «\u00a0%s\u00a0»')).toEqual(['\u00a0 ']);
+		expect(matches(rgxRepeatedSpaces, 'Form Builder. \u00a0 Cette')).toEqual([' \u00a0 ']);
+		expect(matches(rgxRepeatedSpaces, 'des publications\u00a0 %s')).toEqual(['\u00a0 ']);
+	});
+	it('détecte un groupe avec une insécable même en bord de ligne', () => {
+		expect(matches(rgxRepeatedSpaces, 'améliorer le SEO.\u00a0 ')).toEqual(['\u00a0 ']);
+		expect(matches(rgxRepeatedSpaces, '\u00a0\u00a0Début')).toEqual(['\u00a0\u00a0']);
+	});
+	it('laisse à rgxRepeatedNbsp les groupes où une insécable est attendue, déjà surlignés ou non', () => {
+		expect(matches(rgxRepeatedSpaces, 'Prêt  \u00a0? Prêt\u00a0\u00a0\u00a0? «\u00a0 Prêt \u00a0»')).toEqual([]);
+		expect(matches(rgxRepeatedSpaces, 'Prêt<span class="sp-warning--char">\u00a0\u00a0</span><span class="sp-warning--char">?</span>')).toEqual([]);
 	});
 });
 
